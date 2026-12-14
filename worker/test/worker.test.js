@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { generateKeyPairSync } from 'node:crypto';
 import app from '../src/index.js';
+import { watch } from '../src/watch.js';
 import { fmt, nextDue, parseDue } from '../src/time.js';
 
 function d1() {
@@ -123,4 +124,36 @@ test('時間計算', () => {
   assert.equal(fmt(nextDue(j, 'monthly', j)), '2027-02-28（日）09:00');
   assert.equal(nextDue(d, 'none', d), null);
   assert.equal(parseDue('2026-12-14T20:00:00+08:00'), parseDue('2026-12-14 20:00'));
+});
+
+test('監看：響一次、30 分鐘再提醒、恢復通知、連不上要連續兩次', async () => {
+  const { env, pairUp, pushes } = setup(); await pairUp();
+  Object.assign(env, { WATCH_URL: 'https://watch.test/api/health', WATCH_TOKEN: 'w' });
+  let reply; const google = globalThis.fetch;
+  globalThis.fetch = async (url, o) => {
+    if (!String(url).startsWith('https://watch.test')) return google(url, o);
+    assert.equal(o.headers['x-ding-token'], 'w');
+    return reply ? Response.json(reply) : new Response('x', { status: 500 });
+  };
+  const M = 60e3; let now = Date.now();
+  const step = async (r, min = 2) => { reply = r; now += min * M; const n = pushes.length; await watch(env, now); return pushes.slice(n).map((p) => p.data.title); };
+  const jam = (on) => ({ open: true, alarms: [{ key: 'jam', title: '塞車', body: 'b', since: now, on }] });
+  const ok = { open: true, alarms: [] };
+  assert.deepEqual(await step(ok), []);
+  assert.deepEqual(await step(jam(false)), []);
+  assert.deepEqual(await step(jam(true)), ['塞車']);
+  assert.deepEqual(await step(jam(true)), []);
+  assert.deepEqual(await step(jam(false)), []);          // 門檻附近來回不重響、也不說恢復
+  assert.deepEqual(await step(jam(true)), []);
+  assert.deepEqual(await step(jam(true), 26), ['還沒好：塞車']);
+  assert.deepEqual(await step(ok), ['已恢復：塞車']);
+  assert.deepEqual(await step(jam(true)), ['塞車']);       // 好了又壞：重新算一次
+  assert.deepEqual(await step({ open: false, alarms: [] }), []);   // 下班後恢復不吵
+  assert.deepEqual(await step(null), []);
+  assert.deepEqual(await step(ok), []);                  // 只斷一次不算
+  assert.deepEqual(await step(null), []);
+  assert.deepEqual(await step(null), ['訂安網站連不上']);
+  assert.deepEqual(await step(null), []);
+  assert.deepEqual(await step(ok), ['已恢復：訂安網站連不上']);
+  assert.equal(pushes.at(-1).data.category, 'mingguang');
 });

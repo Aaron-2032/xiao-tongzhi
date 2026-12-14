@@ -3,6 +3,7 @@
 import { applyOp, Bad, CATEGORIES, nudge, saveReminder, sendNotice, sha, snapshot, tick } from './core.js';
 import { handleMcp } from './mcp.js';
 import { parseDue } from './time.js';
+import { watch } from './watch.js';
 
 const bearer = (req) => (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -116,5 +117,10 @@ export default {
       return Response.json({ error: '伺服器錯誤' }, { status: 500 });
     }
   },
-  async scheduled(_event, env) { await tick(env); },
+  async scheduled(event, env) {
+    // 監看出錯不能影響提醒
+    const w = new Date(event?.scheduledTime ?? 0).getUTCMinutes() % 2 === 0 ? watch(env).catch((e) => console.error('監看：' + e.message)) : null;
+    await tick(env);
+    await w;
+  },
 };
