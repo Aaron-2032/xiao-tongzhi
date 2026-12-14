@@ -1,0 +1,33 @@
+# 在模擬器上實際配對、收推播、截圖。需要先更新 secret E2E_CODE（一次性配對碼）。
+name: e2e
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: "要測的 build 執行編號（run id）", required: true }
+      upgrade: { description: "填 1：測試從這一版自動更新到最新 Release", default: "" }
+permissions: { contents: read, actions: read }
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}" }
+      - name: 啟動模擬器並測試
+        env: { E2E_CODE: "${{ secrets.E2E_CODE }}", UPGRADE: "${{ inputs.upgrade }}" }
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y fonts-noto-cjk >/dev/null 2>&1 || true
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-36;google_apis;x86_64"
+          yes | "$S/sdkmanager" --install "$IMG" emulator platform-tools >/dev/null
+          echo no | "$S/avdmanager" create avd -n t -k "$IMG" -d pixel_7 --force
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 -timezone Asia/Taipei >emu.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 25
+          python3 tools/e2e.py apk/xiao-tongzhi.apk $UPGRADE
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots, retention-days: 3 }
