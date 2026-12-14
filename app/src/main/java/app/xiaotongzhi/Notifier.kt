@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +15,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -63,12 +66,17 @@ object Notifier {
         nm.activeNotifications.forEach { n -> n.tag?.let { if (it !in open && Category.entries.any { k -> k.key == NotificationCompat.getChannelId(n.notification) }) nm.cancel(it, n.id) } }
     }
 
+    fun copy(c: Context, text: String) {
+        c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("小通知", text))
+        Toast.makeText(c, "已複製", Toast.LENGTH_SHORT).show()
+    }
+
     fun canNotify(c: Context) = NotificationManagerCompat.from(c).areNotificationsEnabled()
 
     private fun action(c: Context, n: Notice, name: String, minutes: Int = 0) = PendingIntent.getBroadcast(
         c, "$name$minutes".hashCode(),
         Intent(c, ActionReceiver::class.java).setAction(name).setData(Uri.parse("notice:${Uri.encode(n.id)}"))
-            .putExtra("id", n.id).putExtra("title", n.title).putExtra("body", n.body).putExtra("minutes", minutes),
+            .putExtra("id", n.id).putExtra("title", n.title).putExtra("body", n.body).putExtra("minutes", minutes).putExtra("text", n.copyText),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -89,7 +97,7 @@ object Notifier {
         if (n.category == Category.REMINDER) {
             b.addAction(0, "完成", action(c, n, "done"))
             b.addAction(0, "10 分鐘後", action(c, n, "snooze", 10))
-        }
+        } else b.addAction(0, "複製", action(c, n, "copy"))   // 系統最多顯示 3 顆按鈕，提醒已經滿了，要複製從內容頁
         b.addAction(0, "1 小時後", action(c, n, "snooze", 60))
         NotificationManagerCompat.from(c).notify(n.id, 0, b.build())
     }

@@ -87,6 +87,7 @@ class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val id = i.getStringExtra("id") ?: return
         when (i.action) {
+            "copy" -> { Notifier.copy(c, i.getStringExtra("text").orEmpty()); return }   // 複製完通知留著
             "done" -> Store.op("done", id)
             "snooze" -> Store.snooze(id, i.getStringExtra("title").orEmpty(), i.getStringExtra("body").orEmpty(), i.getIntExtra("minutes", 60))
         }

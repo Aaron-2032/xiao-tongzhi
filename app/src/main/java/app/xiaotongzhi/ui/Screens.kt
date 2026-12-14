@@ -241,6 +241,7 @@ private fun NoticeSheet(n: Notice, onClose: () -> Unit) = Sheet(onClose) {
         T(n.title, Type.title2)
         if (n.body.isNotBlank()) T(n.body)
         Spacer(Modifier.height(4.dp))
+        BigButton("複製內容和時間", filled = false) { Notifier.copy(c, n.copyText) }
         if (n.link.isNotEmpty()) BigButton("打開連結") {
             runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.link))) }; onClose()
         }
@@ -400,8 +401,6 @@ private fun SettingsScreen() {
                     }
                 }
             }
-            if (Build.MANUFACTURER.equals("samsung", true))
-                SectionFooter("三星手機還要多做一步：手機的「設定 › 電池 › 背景使用限制 › 永不進入休眠的應用程式」，把小通知加進去。")
         }
         item {
             SectionHeader("版本")

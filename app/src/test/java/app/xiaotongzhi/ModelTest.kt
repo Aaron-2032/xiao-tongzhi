@@ -26,6 +26,12 @@ class ModelTest {
         assertEquals(t("2026-12-21T20:00"), Repeat.DAILY.next(d, t("2026-12-20T21:00")))
     }
 
+    @Test fun 複製的文字有時間標題和內容() {
+        val n = Notice("a", Category.MINGGUANG, "打單塞車", "目前排隊 8 封。", "", t("2026-12-14T09:05"))
+        assertEquals("2026-12-14 09:05｜打單塞車\n目前排隊 8 封。", n.copyText)
+        assertEquals("2026-12-14 09:05｜打單塞車", n.copy(body = "").copyText)
+    }
+
     @Test fun 存檔讀回一樣() {
         val s = State(listOf(notice("a").copy(readAt = 5)), listOf(Reminder("r", "事", "", 9, Repeat.DAILY)), listOf(op("done", "a")), listOf("a"), "tok", 3)
         val b = State.from(JSONObject(s.json().toString()))

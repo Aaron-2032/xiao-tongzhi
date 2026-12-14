@@ -48,6 +48,13 @@ data class Notice(
     val id: String, val category: Category, val title: String, val body: String, val link: String,
     val createdAt: Long, val readAt: Long? = null, val doneAt: Long? = null,
 ) {
+    /** 「複製」按鈕放進剪貼簿的文字：時間｜標題，下一行是內容。 */
+    val copyText: String get() {
+        val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(createdAt), TAIPEI)
+        val at = "%d-%02d-%02d %02d:%02d".format(java.util.Locale.ROOT, t.year, t.monthValue, t.dayOfMonth, t.hour, t.minute)
+        return listOf("$at｜$title", body).filter { it.isNotBlank() }.joinToString("\n")
+    }
+
     fun json(): JSONObject = JSONObject().put("id", id).put("category", category.key).put("title", title).put("body", body)
         .put("link", link).put("createdAt", createdAt).put("readAt", readAt).put("doneAt", doneAt)
 

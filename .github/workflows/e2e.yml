@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run: { description: "要測的 build 執行編號（run id）", required: true }
+      script: { description: "copytest＝離線只測複製按鈕（不連正式後端）；e2e＝完整流程", default: "copytest" }
       upgrade: { description: "填 1：測試從這一版自動更新到最新 Release", default: "" }
 permissions: { contents: read, actions: read }
 jobs:
@@ -16,7 +17,7 @@ jobs:
         with: { name: apk, path: apk, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}" }
       - name: 啟動模擬器並測試
         continue-on-error: true   # 沒過不寄信；結果看紀錄裡的 ✔✖
-        env: { E2E_CODE: "${{ secrets.E2E_CODE }}", UPGRADE: "${{ inputs.upgrade }}" }
+        env: { E2E_CODE: "${{ secrets.E2E_CODE }}", UPGRADE: "${{ inputs.upgrade }}", SCRIPT: "${{ inputs.script }}" }
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -30,7 +31,7 @@ jobs:
           EMU=$!; sleep 15; kill -0 $EMU || { cat shots/emu.log; exit 1; }
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 shots/emu.log; exit 1; }
           sleep 25
-          python3 tools/e2e.py apk/xiao-tongzhi.apk $UPGRADE
+          python3 "tools/$SCRIPT.py" apk/xiao-tongzhi.apk $UPGRADE
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: shots, path: shots, retention-days: 3 }

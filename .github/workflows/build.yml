@@ -1,7 +1,7 @@
 # 推到 main：測試＋打包。手動執行並填版本說明：另外發佈新版，手機會自己更新。
 name: build
 on:
-  push: { branches: [main], paths-ignore: ["tools/e2e.py", ".github/workflows/e2e.yml", "**.md"] }
+  push: { branches: [main, "wip/**"], paths-ignore: ["tools/*.py", ".github/workflows/e2e.yml", "**.md"] }
   workflow_dispatch:
     inputs:
       version: { description: "版本號，例如 1.1", required: true }
