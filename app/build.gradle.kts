@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "app.xiaotongzhi"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "app.xiaotongzhi"   // 不可更改，否則無法覆蓋安裝
         minSdk = 26
