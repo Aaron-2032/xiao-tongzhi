@@ -46,6 +46,7 @@ object Store {
     fun op(op: JSONObject) {
         update { it.apply(op, System.currentTimeMillis()).copy(ops = it.ops + op) }
         if (op.getString("op").endsWith("Reminder")) Alarms.schedule(ctx)
+        Notifier.clearHandled(ctx)
         SyncWorker.now(ctx)
     }
     fun op(name: String, id: String) = op(JSONObject().put("op", name).put("id", id))
@@ -129,6 +130,7 @@ object Store {
         flow.value.notices
             .filter { it.readAt == null && it.doneAt == null && now - it.createdAt < 24 * 3600_000 && it.createdAt > flow.value.pairedAt }
             .forEach { if (claim(it)) Notifier.show(ctx, it) }
+        Notifier.clearHandled(ctx)
         Alarms.schedule(ctx)
     }
 

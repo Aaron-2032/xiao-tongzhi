@@ -32,6 +32,13 @@ def tap(text, exact=True, wait=15):
         if p: sh(f"input tap {p[0]} {p[1]}"); time.sleep(1); return True
         time.sleep(1)
     check(f"找得到「{text}」", False); return False
+def tab(text):
+    """點下方分頁列（畫面上可能有同名的列）。"""
+    for n in reversed(nodes()):
+        a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
+        if text in ((n.get("text") or ""), (n.get("content-desc") or "").split("，")[0]) and b > 2400 * 0.85:
+            sh(f"input tap {(a + c) // 2} {(b + d) // 2}"); time.sleep(1); return
+    check(f"找得到分頁「{text}」", False)
 def check(name, ok, extra=""):
     print("✔" if ok else "✖", name, extra)
     if not ok: fails.append(name)
@@ -69,7 +76,7 @@ shot("02-通知")
 sh("input keyevent 3")   # 回桌面，確認 App 不在畫面上也收得到
 got = wait(lambda: [x for x in shown() if x[1] == "mingguang"], 180)
 check("雲端推播：App 不在畫面上也收到", bool(got), str(got))
-sh("cmd statusbar expand-notifications"); shot("03-通知欄"); sh("cmd statusbar collapse")
+sh("cmd statusbar expand-notifications"); shot("03-通知欄"); time.sleep(8); tap("Clear all"); sh("cmd statusbar collapse")
 
 got = wait(lambda: [x for x in shown() if x[1] == "reminder"], 420)
 check("定時提醒準時跳出", bool(got), f"{got} {time.strftime('%H:%M:%S')}")
@@ -79,16 +86,15 @@ check("同一則提醒沒有重複", len(rs) == 1, str(rs))
 
 sh("cmd statusbar expand-notifications"); time.sleep(1); shot("04-提醒通知")
 if got:
-    if not find("完成"): tap(got[0][0])
-    if find("完成"):
-        tap("完成"); time.sleep(3)
+    if tap("完成"):
+        time.sleep(3)
         check("按「完成」後通知消失", not [x for x in shown() if x[1] == "reminder"])
 sh("cmd statusbar collapse")
 
 sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(3)
 shot("05-通知清單")
 tap("銷貨紀錄", exact=False); time.sleep(1); shot("06-通知內容"); sh("input keyevent 4"); time.sleep(1)
-tap("提醒"); shot("07-提醒清單")
+tab("提醒"); shot("07-提醒清單")
 tap("新增提醒"); time.sleep(1.5); shot("08-新增提醒")
 tap("要提醒什麼？"); sh("input text Test"); sh("input keyevent 111"); time.sleep(1)
 p = find("明早 9 點");
@@ -96,21 +102,23 @@ if p: sh(f"input tap {p[0]} {p[1]}"); time.sleep(2)
 shot("09-填好提醒"); tap("儲存"); time.sleep(1)
 check("新提醒出現在清單", bool(find("Test")) and bool(find("9:00")))
 shot("10-提醒已新增")
-tap("設定"); shot("11-設定")
+tab("設定"); shot("11-設定")
 sh("input swipe 500 1500 500 500 300"); shot("12-設定下半")
 tap("傳一則測試通知")
 check("App 內測試通知送得到", bool(wait(lambda: [x for x in shown() if x[0] == "測試通知"], 60)))
 sh("input swipe 500 500 500 1500 300"); tap("明光"); time.sleep(3); shot("13-系統鈴聲頁"); sh("input keyevent 4"); time.sleep(1)
 
+sh(f"am start -W -n {PKG}/.MainActivity"); tab("通知"); tap("全部已讀"); time.sleep(3)
+check("全部已讀後通知欄也清空", not shown(), str(shown()))
 sh("cmd uimode night yes"); time.sleep(3)
 sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(2)
-for i, t in enumerate(("通知", "提醒", "設定")): tap(t); shot(f"2{i}-深色{t}")
-tap("提醒"); tap("新增提醒"); time.sleep(1); shot("23-深色新增"); sh("input keyevent 4")
+for i, t in enumerate(("通知", "提醒", "設定")): tab(t); shot(f"2{i}-深色{t}")
+tab("提醒"); tap("新增提醒"); time.sleep(1); shot("23-深色新增"); sh("input keyevent 4")
 
 if len(sys.argv) > 2:   # 從舊版按「檢查更新」升級到 GitHub 上的最新版
     old = re.search(r"versionCode=(\d+)", sh(f"dumpsys package {PKG}")).group(1)
     sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
-    tap("設定"); sh("input swipe 500 1500 500 500 300"); time.sleep(1)
+    tab("設定"); sh("input swipe 500 1500 500 500 300"); time.sleep(1)
     tap("檢查"); time.sleep(4); shot("30-有新版"); tap("下載並安裝")
     def upgraded(): return re.search(r"versionCode=(\d+)", sh(f"dumpsys package {PKG}")).group(1) != old
     ok = wait(upgraded, 40)

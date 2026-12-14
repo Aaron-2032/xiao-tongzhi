@@ -17,13 +17,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -58,6 +61,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -290,6 +294,11 @@ fun GlassTabs(tabs: List<Tab>, selected: Int, onSelect: (Int) -> Unit, barPaddin
     val bg = P.bg
     Box(Modifier.fillMaxSize().background(bg)) {
         Box(Modifier.fillMaxSize().drawWithContent { back.record { drawRect(bg); this@drawWithContent.drawContent() }; drawLayer(back) }, content = content)
+        // 內容捲到頂端時淡出，不跟手機時間疊在一起
+        Box(
+            Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(Brush.verticalGradient(0f to bg, 0.75f to bg.copy(alpha = 0.92f), 1f to bg.copy(alpha = 0f))),
+        )
         Row(
             barPadding.align(Alignment.BottomCenter).padding(bottom = 10.dp).onGloballyPositioned { at = it.positionInParent() }
                 .shadow(16.dp, CircleShape, ambientColor = Color.Black.copy(0.25f), spotColor = Color.Black.copy(0.25f)).clip(CircleShape)

@@ -56,6 +56,13 @@ object Notifier {
         }
     }
 
+    /** 已讀、已完成或刪除的，通知欄也一起收掉。 */
+    fun clearHandled(c: Context) {
+        val open = Store.state.value.notices.filter { it.readAt == null && it.doneAt == null }.map { it.id }.toSet()
+        val nm = NotificationManagerCompat.from(c)
+        nm.activeNotifications.forEach { n -> n.tag?.let { if (it !in open && Category.entries.any { k -> k.key == NotificationCompat.getChannelId(n.notification) }) nm.cancel(it, n.id) } }
+    }
+
     fun canNotify(c: Context) = NotificationManagerCompat.from(c).areNotificationsEnabled()
 
     private fun action(c: Context, n: Notice, name: String, minutes: Int = 0) = PendingIntent.getBroadcast(

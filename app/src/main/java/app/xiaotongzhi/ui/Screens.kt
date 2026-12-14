@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -151,7 +152,7 @@ private fun PairScreen() {
             Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(64.dp))
-            Box(Modifier.size(96.dp).clip(RoundedCornerShape(22.dp)).background(P.blue), Alignment.Center) {
+            Box(Modifier.size(96.dp).clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(Color(0xFF3DA9FF), Color(0xFF0070F0)))), Alignment.Center) {
                 Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(144.dp))
             }
             Spacer(Modifier.height(4.dp))
