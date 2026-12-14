@@ -36,7 +36,7 @@ def on_shade(title): return title in sh("dumpsys notification --noredact").split
 def pasted():
     """開「新增提醒」把剪貼簿貼進去，看真的貼出什麼。"""
     sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(2); tap("提醒"); tap("新增提醒"); time.sleep(1); tap("要提醒什麼？")
-    sh("input keyevent 279"); time.sleep(1.5); t = texts(); shot(f"貼上-{int(time.time())}"); sh("input keyevent 111"); sh("input keyevent 4"); time.sleep(1); return t
+    sh("input keyevent 279"); time.sleep(1.5); t = texts(); shot(f"貼上-{int(time.time())}"); tap("取消"); time.sleep(1); return t
 
 print(adb("root")); time.sleep(4); adb("wait-for-device")
 sh("svc wifi disable; svc data disable; cmd locale set-app-locales app.xiaotongzhi --locales zh-TW")
@@ -48,7 +48,7 @@ sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(4); check("App 開得起�
 sh("input keyevent 3"); time.sleep(1)
 
 at = int(time.mktime(time.strptime("2026-12-14 01:12", "%Y-%m-%d %H:%M"))) * 1000   # 執行機是 UTC，台灣 09:12
-print(push("t1", "mingguang", "測試警報", "目前排隊 8 封", at)); time.sleep(1.5); shot("02-橫幅"); time.sleep(6)
+print(push("t1", "mingguang", "測試警報", "目前排隊 8 封", at)); [(time.sleep(0.8), shot(f"02-橫幅{k}")) for k in range(3)]; time.sleep(4)
 check("收得到通知", on_shade("測試警報"))
 sh("cmd statusbar expand-notifications"); time.sleep(2); shot("03-通知欄")
 if not tap("複製", wait=6, must=False): tap("Expand", exact=False, wait=5, must=False); tap("複製")
