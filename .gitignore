@@ -1,0 +1,20 @@
+# 金鑰、簽章、識別檔一律不進 git
+google-services.json
+*adminsdk*.json
+signing/
+*.keystore
+*.jks
+*.p12
+.env*
+.dev.vars
+*.token
+# 產物
+build/
+.gradle/
+.kotlin/
+local.properties
+node_modules/
+.wrangler/
+release-out/
+*.apk
+.idea/

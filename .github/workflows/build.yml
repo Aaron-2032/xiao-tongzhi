@@ -1,0 +1,53 @@
+# 推到 main：測試＋打包。手動執行並填版本說明：另外發佈新版，手機會自己更新。
+name: build
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+    inputs:
+      version: { description: "版本號，例如 1.1", required: true }
+      changelog: { description: "這次更新了什麼（會顯示在 App 裡）", required: true }
+permissions: { contents: read }
+concurrency: { group: "build-${{ github.event_name }}", cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: ${{ inputs.version || format('0.{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: cd worker && node --test
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.9.4" }
+      - name: 還原簽章與識別檔
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+          GS: ${{ secrets.GOOGLE_SERVICES_B64 }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "$GS" | base64 -d > app/google-services.json
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+      - run: gradle testDebugUnitTest assembleRelease --stacktrace
+        env: { KEYSTORE_PASSWORD: "${{ secrets.KEYSTORE_PASSWORD }}" }
+      - run: mkdir out && cp app/build/outputs/apk/release/app-release.apk out/xiao-tongzhi.apk && ls -l out
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out, retention-days: 7 }
+      - name: 發佈
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOG: ${{ inputs.changelog }}
+        run: |
+          sha=$(sha256sum out/xiao-tongzhi.apk | cut -d' ' -f1)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION_NAME/xiao-tongzhi.apk"
+          jq -n --argjson c "$VERSION_CODE" --arg n "$VERSION_NAME" --arg u "$url" --arg s "$sha" --arg l "$LOG" \
+            '{versionCode:$c,versionName:$n,apkUrl:$u,sha256:$s,changelog:$l}' > out/version.json
+          gh release create "v$VERSION_NAME" out/xiao-tongzhi.apk out/version.json --target "$GITHUB_SHA" --title "小通知 $VERSION_NAME" --notes "$LOG" --latest
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12" app/google-services.json

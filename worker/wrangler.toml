@@ -1,0 +1,12 @@
+name = "xiao-tongzhi"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+account_id = "e49cee6aa0b60aefe449cd5f7e852f05"   # basaball258
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xiao-tongzhi"
+database_id = "f01ffd63-f3bd-473a-9719-7a232cd308e7"
